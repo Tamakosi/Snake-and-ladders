@@ -4,9 +4,14 @@ import {
   SNAKES_LADDERS,
   applyMove,
   buildSerpentineGrid,
+  createInitialTimerState,
   createJumpMap,
+  formatCountdown,
   formatPosition,
   parseMoveInput,
+  recordMoveInTimer,
+  rollDice,
+  tickTimer,
 } from './engine.js';
 
 describe('buildSerpentineGrid', () => {
@@ -134,5 +139,61 @@ describe('formatPosition', () => {
     assert.equal(formatPosition(36), 'foobazhuzz');
     assert.equal(formatPosition(60), 'foobazbar');
     assert.equal(formatPosition(100), 'bazbar');
+  });
+});
+
+describe('rollDice', () => {
+  it('maps boundary RNG values to 1 through 6', () => {
+    assert.equal(rollDice(() => 0), 1);
+    assert.equal(rollDice(() => 0.17), 2);
+    assert.equal(rollDice(() => 0.5), 4);
+    assert.equal(rollDice(() => 0.9999), 6);
+  });
+
+  it('always returns an integer between 1 and 6 with Math.random', () => {
+    for (let i = 0; i < 100; i += 1) {
+      const value = rollDice();
+      assert.equal(Number.isInteger(value), true);
+      assert.equal(value >= 1 && value <= 6, true);
+    }
+  });
+});
+
+describe('1-minute countdown timer and step tracker', () => {
+  it('formats countdown values as MM:SS', () => {
+    assert.equal(formatCountdown(60), '01:00');
+    assert.equal(formatCountdown(59), '00:59');
+    assert.equal(formatCountdown(5), '00:05');
+    assert.equal(formatCountdown(0), '00:00');
+  });
+
+  it('tracks steps moved per minute and archives a summary every 60 seconds', () => {
+    let state = createInitialTimerState(60);
+    assert.equal(state.secondsLeft, 60);
+    assert.equal(state.currentMinute, 1);
+
+    state = recordMoveInTimer(state, 4);
+    state = recordMoveInTimer(state, 6);
+    assert.equal(state.stepsThisMinute, 10);
+    assert.equal(state.rollsThisMinute, 2);
+    assert.equal(state.totalSteps, 10);
+    assert.equal(state.totalRolls, 2);
+
+    // Tick 59 seconds down to 1 second left
+    for (let i = 0; i < 59; i += 1) {
+      state = tickTimer(state, 60);
+    }
+    assert.equal(state.secondsLeft, 1);
+    assert.equal(state.minuteHistory.length, 0);
+
+    // Final tick completes minute 1 and resets for minute 2
+    state = tickTimer(state, 60);
+    assert.equal(state.secondsLeft, 60);
+    assert.equal(state.currentMinute, 2);
+    assert.equal(state.stepsThisMinute, 0);
+    assert.equal(state.rollsThisMinute, 0);
+    assert.equal(state.totalSteps, 10);
+    assert.equal(state.totalRolls, 2);
+    assert.deepEqual(state.minuteHistory, [{ minute: 1, steps: 10, rolls: 2 }]);
   });
 });

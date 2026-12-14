@@ -1,6 +1,9 @@
 export const BOARD_SIZE = 10;
 export const MIN_SQUARE = 1;
 export const MAX_SQUARE = BOARD_SIZE * BOARD_SIZE;
+export const DICE_MIN = 1;
+export const DICE_MAX = 6;
+export const MINUTE_SECONDS = 60;
 
 /**
  * [from, to] tuples:
@@ -151,4 +154,77 @@ export function formatPosition(position, rules = DIVISIBILITY_RULES) {
   }
 
   return output || String(position);
+}
+
+/**
+ * Rolls a fair 6-sided die returning an integer between 1 and 6 inclusive.
+ */
+export function rollDice(rng = Math.random) {
+  return Math.floor(rng() * (DICE_MAX - DICE_MIN + 1)) + DICE_MIN;
+}
+
+/**
+ * Creates the initial state for the repeating 1-minute step countdown tracker.
+ */
+export function createInitialTimerState(intervalSeconds = MINUTE_SECONDS) {
+  return {
+    secondsLeft: intervalSeconds,
+    currentMinute: 1,
+    stepsThisMinute: 0,
+    rollsThisMinute: 0,
+    totalSteps: 0,
+    totalRolls: 0,
+    minuteHistory: [],
+  };
+}
+
+/**
+ * Records a dice roll and the steps actually moved into the timer state.
+ */
+export function recordMoveInTimer(timerState, stepsMoved) {
+  return {
+    ...timerState,
+    stepsThisMinute: timerState.stepsThisMinute + stepsMoved,
+    rollsThisMinute: timerState.rollsThisMinute + 1,
+    totalSteps: timerState.totalSteps + stepsMoved,
+    totalRolls: timerState.totalRolls + 1,
+  };
+}
+
+/**
+ * Advances the 1-minute countdown timer by 1 second.
+ * When a minute finishes, archives the minute's step summary and starts the next minute.
+ */
+export function tickTimer(timerState, intervalSeconds = MINUTE_SECONDS) {
+  if (timerState.secondsLeft > 1) {
+    return {
+      ...timerState,
+      secondsLeft: timerState.secondsLeft - 1,
+    };
+  }
+
+  const completedMinute = {
+    minute: timerState.currentMinute,
+    steps: timerState.stepsThisMinute,
+    rolls: timerState.rollsThisMinute,
+  };
+
+  return {
+    ...timerState,
+    secondsLeft: intervalSeconds,
+    currentMinute: timerState.currentMinute + 1,
+    stepsThisMinute: 0,
+    rollsThisMinute: 0,
+    minuteHistory: [completedMinute, ...timerState.minuteHistory],
+  };
+}
+
+/**
+ * Formats remaining seconds as MM:SS (e.g. 60 -> "01:00", 5 -> "00:05").
+ */
+export function formatCountdown(totalSeconds) {
+  const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safeSeconds / 60);
+  const secs = safeSeconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }

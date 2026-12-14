@@ -25,6 +25,43 @@ h1 {
   font-size: 1.5rem;
 }
 
+.timer-panel {
+  width: 100%;
+  max-width: 580px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.timer-panel__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.timer-panel__label {
+  font-size: 0.78rem;
+  color: #4b5563;
+}
+
+.timer-panel__value {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  color: #111827;
+  margin-top: 2px;
+}
+
+.timer-panel__sub {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
 .board {
   display: grid;
   grid-template-columns: repeat(10, 1fr);
@@ -103,33 +140,46 @@ h1 {
 .controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
   justify-content: center;
 }
 
-.controls input {
-  width: 72px;
-  padding: 6px 8px;
+.dice-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
   font-size: 1rem;
-  border: 1px solid #9ca3af;
-  border-radius: 4px;
-  text-align: center;
-}
-
-.controls button {
-  padding: 6px 14px;
-  font-size: 0.95rem;
-  border: 1px solid #4b5563;
-  border-radius: 4px;
-  background: #ffffff;
+  font-weight: 600;
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  background: #1d4ed8;
+  color: #ffffff;
   cursor: pointer;
 }
 
-.controls button[type='submit'] {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
-  color: #ffffff;
+.dice-button:hover:not(:disabled) {
+  background: #1e40af;
+}
+
+.dice-button__face {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.reset-button {
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  border: 1px solid #4b5563;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f2937;
+  cursor: pointer;
+}
+
+.reset-button:hover {
+  background: #f3f4f6;
 }
 
 .controls button:disabled {
@@ -142,11 +192,6 @@ h1 {
   font-size: 0.9rem;
   text-align: center;
   color: #374151;
-}
-
-.message--error {
-  color: #dc2626;
-  font-weight: 600;
 }
 
 .legend {
@@ -162,4 +207,29 @@ h1 {
 
 .legend--snake {
   color: #dc2626;
+}
+
+.minute-history {
+  width: 100%;
+  max-width: 580px;
+  padding: 12px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.minute-history h2 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  color: #111827;
+}
+
+.minute-history ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+  color: #374151;
 }

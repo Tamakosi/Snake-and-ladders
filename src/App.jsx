@@ -1,77 +1,132 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   MAX_SQUARE,
   MIN_SQUARE,
+  MINUTE_SECONDS,
   SNAKES_LADDERS,
   applyMove,
   buildSerpentineGrid,
+  createInitialTimerState,
   createJumpMap,
+  formatCountdown,
   formatPosition,
-  parseMoveInput,
+  recordMoveInTimer,
+  rollDice,
+  tickTimer,
 } from './game/engine.js';
+
+const DICE_FACES = {
+  1: '⚀',
+  2: '⚁',
+  3: '⚂',
+  4: '⚃',
+  5: '⚄',
+  6: '⚅',
+};
 
 export default function App() {
   const grid = useMemo(() => buildSerpentineGrid(), []);
   const jumpMap = useMemo(() => createJumpMap(SNAKES_LADDERS), []);
 
   const [position, setPosition] = useState(MIN_SQUARE);
-  const [inputValue, setInputValue] = useState('');
-  const [error, setError] = useState('');
-  const [status, setStatus] = useState('Enter a number from 1 to 6 and click Move.');
+  const [lastRoll, setLastRoll] = useState(null);
+  const [status, setStatus] = useState('Click the dice to roll (1–6) and move.');
+  const [timerState, setTimerState] = useState(() =>
+    createInitialTimerState(MINUTE_SECONDS)
+  );
 
   const hasWon = position === MAX_SQUARE;
   const formattedPosition = formatPosition(position);
 
-  function handleMove(event) {
-    event.preventDefault();
+  useEffect(() => {
+    if (hasWon) {
+      return undefined;
+    }
 
+    const intervalId = setInterval(() => {
+      setTimerState((prev) => tickTimer(prev, MINUTE_SECONDS));
+    }, 1000);
+
+    return () => clearInterval(intervalId);
+  }, [hasWon]);
+
+  function handleRollDice() {
     if (hasWon) {
       return;
     }
 
-    const parsed = parseMoveInput(inputValue);
-    if (!parsed.valid) {
-      setError(parsed.error);
-      return;
-    }
+    const steps = rollDice();
+    setLastRoll(steps);
 
-    setError('');
-    const result = applyMove(position, parsed.steps, jumpMap);
+    const result = applyMove(position, steps, jumpMap);
+    const actualStepsMoved = result.overshot ? 0 : steps;
+    setTimerState((prev) => recordMoveInTimer(prev, actualStepsMoved));
 
     if (result.overshot) {
       const needed = MAX_SQUARE - position;
       setStatus(
-        `Rolled ${parsed.steps}: would overshoot 100. Stayed on square ${position} (need ${needed} to finish).`
+        `Rolled ${steps}: would overshoot 100. Stayed on square ${position} (need ${needed} to finish).`
       );
-      setInputValue('');
       return;
     }
 
     setPosition(result.position);
-    setInputValue('');
 
     if (result.jump) {
       const kind = result.jump.type === 'ladder' ? 'Ladder' : 'Snake';
       setStatus(
-        `Moved ${parsed.steps} to square ${result.landedOn} — ${kind} to square ${result.position}!`
+        `Rolled ${steps} → square ${result.landedOn} — ${kind} to square ${result.position}!`
       );
     } else if (result.won) {
-      setStatus(`Moved ${parsed.steps} to square 100 — You won!`);
+      setStatus(`Rolled ${steps} → square 100 — You won!`);
     } else {
-      setStatus(`Moved ${parsed.steps} to square ${result.position}.`);
+      setStatus(`Rolled ${steps} → moved to square ${result.position}.`);
     }
   }
 
   function handleReset() {
     setPosition(MIN_SQUARE);
-    setInputValue('');
-    setError('');
-    setStatus('Game reset. Enter a number from 1 to 6 and click Move.');
+    setLastRoll(null);
+    setStatus('Game reset. Click the dice to roll (1–6) and move.');
+    setTimerState(createInitialTimerState(MINUTE_SECONDS));
   }
 
   return (
     <main className="app">
       <h1>Snakes &amp; Ladders</h1>
+
+      <section className="timer-panel" aria-label="1-minute step countdown timer">
+        <div className="timer-panel__stat">
+          <span className="timer-panel__label">
+            Minute {timerState.currentMinute} Countdown
+          </span>
+          <strong className="timer-panel__value" data-testid="countdown-timer">
+            {formatCountdown(timerState.secondsLeft)}
+          </strong>
+        </div>
+
+        <div className="timer-panel__stat">
+          <span className="timer-panel__label">Steps This Minute</span>
+          <strong className="timer-panel__value" data-testid="steps-this-minute">
+            {timerState.stepsThisMinute}
+          </strong>
+          <span className="timer-panel__sub">
+            ({timerState.rollsThisMinute}{' '}
+            {timerState.rollsThisMinute === 1 ? 'roll' : 'rolls'})
+          </span>
+        </div>
+
+        <div className="timer-panel__stat">
+          <span className="timer-panel__label">Total Steps Moved</span>
+          <strong className="timer-panel__value" data-testid="total-steps">
+            {timerState.totalSteps}
+          </strong>
+          <span className="timer-panel__sub">
+            ({timerState.totalRolls}{' '}
+            {timerState.totalRolls === 1 ? 'roll' : 'rolls'})
+          </span>
+        </div>
+      </section>
 
       <section
         className="board"
@@ -119,36 +174,28 @@ export default function App() {
         <span data-testid="position-output">{formattedPosition}</span>
       </section>
 
-      <form className="controls" onSubmit={handleMove} noValidate>
-        <label htmlFor="move-input">Steps (1–6):</label>
-        <input
-          id="move-input"
-          type="text"
-          inputMode="numeric"
-          maxLength={2}
-          value={inputValue}
-          onChange={(e) => {
-            setInputValue(e.target.value);
-            if (error) setError('');
-          }}
-          placeholder="1-6"
+      <section className="controls">
+        <button
+          type="button"
+          className="dice-button"
+          onClick={handleRollDice}
           disabled={hasWon}
-          autoComplete="off"
-        />
-        <button type="submit" disabled={hasWon}>
-          Move
+          aria-label="Roll dice to move 1 to 6 steps"
+        >
+          <span className="dice-button__face" aria-hidden="true">
+            {lastRoll ? DICE_FACES[lastRoll] : '🎲'}
+          </span>
+          <span>{lastRoll ? `Roll Dice (Last: ${lastRoll})` : 'Roll Dice'}</span>
         </button>
-        <button type="button" onClick={handleReset}>
+
+        <button type="button" className="reset-button" onClick={handleReset}>
           Reset
         </button>
-      </form>
+      </section>
 
-      {error && (
-        <p className="message message--error" role="alert">
-          {error}
-        </p>
-      )}
-      <p className="message">{status}</p>
+      <p className="message" aria-live="polite">
+        {status}
+      </p>
 
       <div className="legend">
         <span>
@@ -158,6 +205,21 @@ export default function App() {
           <strong className="legend--snake">Red number</strong> = Snake destination
         </span>
       </div>
+
+      {timerState.minuteHistory.length > 0 && (
+        <section className="minute-history" aria-label="Per-minute step summary">
+          <h2>Steps per Minute Log</h2>
+          <ul>
+            {timerState.minuteHistory.map((entry) => (
+              <li key={entry.minute}>
+                <strong>Minute {entry.minute}:</strong> {entry.steps}{' '}
+                {entry.steps === 1 ? 'step' : 'steps'} moved ({entry.rolls}{' '}
+                {entry.rolls === 1 ? 'roll' : 'rolls'})
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

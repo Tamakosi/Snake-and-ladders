@@ -1,0 +1,165 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+  background: #fafafa;
+  color: #1f2937;
+}
+
+.app {
+  max-width: 660px;
+  margin: 24px auto;
+  padding: 0 16px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  width: 100%;
+  max-width: 580px;
+  border: 2px solid #374151;
+  background: #ffffff;
+}
+
+.cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border: 1px solid #d1d5db;
+  padding: 3px 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  font-size: 0.75rem;
+  user-select: none;
+}
+
+.cell--active {
+  background: #fef08a;
+  outline: 2px solid #ca8a04;
+  outline-offset: -2px;
+}
+
+.cell__index {
+  font-weight: 600;
+  color: #374151;
+  line-height: 1;
+}
+
+.cell__jump {
+  font-weight: 700;
+  font-size: 0.85rem;
+  align-self: flex-end;
+  line-height: 1;
+}
+
+.cell__jump--ladder {
+  color: #15803d;
+}
+
+.cell__jump--snake {
+  color: #dc2626;
+}
+
+.cell__pawn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.position-display {
+  font-size: 1.25rem;
+  padding: 8px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.controls input {
+  width: 72px;
+  padding: 6px 8px;
+  font-size: 1rem;
+  border: 1px solid #9ca3af;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.controls button {
+  padding: 6px 14px;
+  font-size: 0.95rem;
+  border: 1px solid #4b5563;
+  border-radius: 4px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.controls button[type='submit'] {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.message {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+  color: #374151;
+}
+
+.message--error {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.legend--ladder {
+  color: #15803d;
+}
+
+.legend--snake {
+  color: #dc2626;
+}
